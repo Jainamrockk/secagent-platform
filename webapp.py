@@ -100,9 +100,9 @@ def run_scan(name):
     job = jobs[name]
     cfg = PROJECTS / name / "config.json"
     try:
-        proc = subprocess.Popen([sys.executable, str(ROOT / "run.py"), str(cfg)],
+        proc = subprocess.Popen([sys.executable, str(ROOT / "run.py"), str(cfg)],  # nosemgrep: py37-compat — project requires Python 3.12 (see requirements.txt)
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, encoding="utf-8", errors="replace")
+                                text=True, encoding="utf-8", errors="replace")  # nosemgrep: py37-compat
         for line in proc.stdout:
             if line.rstrip():
                 with lock:
@@ -187,7 +187,7 @@ def new():
                "urls": split("urls"), "authorized_hosts": split("hosts"),
                "block_on": [s for s in LEVELS if request.form.get(f"block_{s}")] or ["critical", "high"],
                "semgrep_rules": split("rules") or ["p/default"],
-               "ai": {"enabled": bool(request.form.get("ai_enabled")),
+               "ai": {"enabled": "ai_enabled" in request.form,
                       "url": request.form.get("ai_url", "").strip() or "http://localhost:11434/v1",
                       "model": request.form.get("ai_model", "").strip(),
                       "api_key_env": request.form.get("ai_key", "").strip(), "max_files": 200}}
