@@ -9,8 +9,11 @@ do not expose it. Each project is a folder under ./projects/ with its own
 config.json and reports/. AI-app and SOC slices are configured by editing that
 config.json (see README); the form covers code + web scanning.
 """
+import hmac
 import json
+import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -18,7 +21,7 @@ import threading
 import time
 from pathlib import Path
 
-from flask import Flask, Response, abort, redirect, request, url_for
+from flask import Flask, Response, abort, redirect, request, session, url_for
 from markupsafe import escape
 
 ROOT = Path(__file__).resolve().parent
@@ -28,8 +31,40 @@ LEVELS = ["critical", "high", "medium", "low", "info"]
 NAME_RE = re.compile(r"[A-Za-z0-9 _-]{1,40}")
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECAGENT_SECRET") or secrets.token_hex(16)
+# Set SECAGENT_PASSWORD to require login. Required before binding to any non-local host.
+PASSWORD = os.environ.get("SECAGENT_PASSWORD", "")
 jobs = {}
 lock = threading.Lock()
+
+
+@app.before_request
+def _require_login():
+    if not PASSWORD or request.endpoint in ("login", "static"):
+        return
+    if not session.get("ok"):
+        return redirect(url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not PASSWORD:
+        return redirect(url_for("home"))
+    msg = ""
+    if request.method == "POST":
+        if hmac.compare_digest(request.form.get("password", ""), PASSWORD):
+            session["ok"] = True
+            return redirect(url_for("home"))
+        msg = "<p class='note' style='color:#ff6369'>Wrong password.</p>"
+    return shell("Login", f"<h1>Sign in</h1><form method='post' class='card'>{msg}"
+                 "<label>Password</label><input name='password' type='password' autofocus>"
+                 "<p></p><button class='btn'>Sign in</button></form>")
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 def nm(name):
@@ -93,6 +128,7 @@ def shell(title, body):
 a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
 header{{background:var(--card);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;gap:14px;align-items:center}}
 header b{{font-size:18px}}main{{max-width:960px;margin:22px auto;padding:0 18px}}
+header form{{margin-left:auto}}header .out{{background:none;border:1px solid var(--line);color:var(--mut);border-radius:6px;padding:5px 12px;cursor:pointer}}
 .card{{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}}
 .tiles{{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}}
@@ -116,7 +152,9 @@ input,textarea{{width:100%;background:var(--bg);border:1px solid var(--line);bor
 .note{{color:var(--mut);font-size:13px}}.chip{{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:13px;margin:2px;cursor:pointer}}
 .chip.on{{background:var(--acc);color:#fff}}table{{width:100%;border-collapse:collapse}}td{{padding:5px 10px;border-bottom:1px solid var(--line);font-size:14px}}
 </style></head><body><header><b>🛡️ SecAgent</b><a href="{url_for('home')}">Dashboard</a>
-<a href="{url_for('new')}">+ New project</a></header><main>{body}</main></body></html>"""
+<a href="{url_for('new')}">+ New project</a>
+{"<form method='post' action='/logout'><button class='out'>Sign out</button></form>" if PASSWORD and session.get('ok') else ""}
+</header><main>{body}</main></body></html>"""
 
 
 @app.get("/")
@@ -265,6 +303,13 @@ def delete(name):
 
 
 if __name__ == "__main__":
+    host = os.environ.get("SECAGENT_HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "5000"))
+    # Safety: never expose this (it runs scanners and subprocesses) without a password.
+    if host != "127.0.0.1" and not PASSWORD:
+        sys.exit("Refusing to bind to a non-local host without SECAGENT_PASSWORD set. "
+                 "Set SECAGENT_PASSWORD (and run behind HTTPS / a private network).")
     if not shutil.which("docker"):
         print("Note: Docker not found — Gitleaks/Trivy/ZAP/Nuclei need it. Semgrep works without it.")
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    print(f"SecAgent on http://{host}:{port}  (auth: {'on' if PASSWORD else 'OFF — local only'})")
+    app.run(host=host, port=port, debug=False)
