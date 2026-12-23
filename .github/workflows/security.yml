@@ -23,6 +23,12 @@ jobs:
           JSON
       - name: Run SecAgent (fails the build on critical/high)
         run: python run.py ci.json
+      - name: Show findings (diagnostic)
+        if: always()
+        run: |
+          test -f reports/findings.json && \
+          python -c "import json;[print(f['severity'],f['tool'],f['where'],'-',f['title']) for f in json.load(open('reports/findings.json'))['findings']]" || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: security-report, path: reports/ }
+        continue-on-error: true   # artifact storage quota must not fail the security gate
+        with: { name: security-report, path: reports/, if-no-files-found: ignore }
