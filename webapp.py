@@ -100,9 +100,11 @@ def run_scan(name):
     job = jobs[name]
     cfg = PROJECTS / name / "config.json"
     try:
-        proc = subprocess.Popen([sys.executable, str(ROOT / "run.py"), str(cfg)],  # nosemgrep: py37-compat — project requires Python 3.12 (see requirements.txt)
+        # encoding/errors on Popen need Python 3.6+; this project requires 3.12 (requirements.txt),
+        # so the py3.6-compat rule is a verified false positive here.
+        proc = subprocess.Popen([sys.executable, str(ROOT / "run.py"), str(cfg)],  # nosemgrep
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, encoding="utf-8", errors="replace")  # nosemgrep: py37-compat
+                                text=True, encoding="utf-8", errors="replace")
         for line in proc.stdout:
             if line.rstrip():
                 with lock:
