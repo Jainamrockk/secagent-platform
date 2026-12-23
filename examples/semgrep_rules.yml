@@ -1,0 +1,11 @@
+rules:
+  - id: shell-true
+    languages: [python]
+    severity: ERROR
+    message: Command injection via shell=True
+    pattern: subprocess.call(..., shell=True)
+  - id: sql-concat
+    languages: [python]
+    severity: ERROR
+    message: SQL built by string concatenation
+    pattern: $X.execute("..." + $Y)

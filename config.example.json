@@ -1,0 +1,21 @@
+{
+  "project": "My Company App",
+  "repo": "D:\\AI-Agent\\my-app",
+  "semgrep_rules": ["p/default", "p/security-audit"],
+  "block_on": ["critical", "high"],
+
+  "urls": [],
+  "authorized_hosts": [],
+
+  "ai_app": { "target": "", "model": "", "api_key_env": "", "timeout": 120 },
+  "soc":    { "alerts": "" },
+
+  "ai": {
+    "enabled": false,
+    "url": "http://localhost:11434/v1",
+    "model": "qwen2.5-coder:7b",
+    "api_key_env": "",
+    "max_files": 200,
+    "timeout": 600
+  }
+}

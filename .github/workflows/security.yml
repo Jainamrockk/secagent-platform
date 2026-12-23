@@ -1,0 +1,28 @@
+name: SecAgent
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt semgrep
+      # Scan the checked-out repo. Gitleaks/Trivy run via Docker, which is present on ubuntu-latest.
+      - name: Write CI config
+        run: |
+          cat > ci.json <<'JSON'
+          { "project": "${{ github.repository }}", "repo": ".",
+            "semgrep_rules": ["p/default"], "block_on": ["critical","high"],
+            "urls": [], "authorized_hosts": [],
+            "ai": { "enabled": false } }
+          JSON
+      - name: Run SecAgent (fails the build on critical/high)
+        run: python run.py ci.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: security-report, path: reports/ }

@@ -1,0 +1,9 @@
+{
+  "project": "Example App",
+  "repo": "../examples/vulnerable_app",
+  "semgrep_rules": ["../examples/semgrep_rules.yml"],
+  "block_on": ["critical", "high"],
+  "urls": [],
+  "authorized_hosts": [],
+  "ai": { "enabled": false, "url": "http://localhost:11434/v1", "model": "qwen2.5-coder:7b", "api_key_env": "", "max_files": 200 }
+}

@@ -1,0 +1,4 @@
+{"rule":"ssh_bruteforce","src_ip":"10.0.0.5","severity":"high","label":"malicious","failed_logins":214}
+{"rule":"ssh_bruteforce","src_ip":"10.0.0.5","severity":"high","label":"malicious","failed_logins":15}
+{"rule":"av_quarantine","src_ip":"10.0.0.9","severity":"medium","label":"benign","note":"cleaned automatically"}
+{"rule":"data_exfil_dns","src_ip":"10.0.0.7","severity":"critical","label":"malicious","bytes":900000}
